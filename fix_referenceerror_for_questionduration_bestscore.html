@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EXAMVERSE: 3D CBSE Class 10 PYQ & Sample Paper Arena</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-void: #040714;
+      --glass: rgba(11, 18, 40, 0.88);
+      --glass-strong: rgba(15, 23, 42, 0.96);
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --gold: #facc15;
+      --emerald: #22c55e;
+      --crimson: #ef4444;
+      --amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --border-soft: rgba(56, 189, 248, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Fullscreen 3D Three.js World Canvas */
+    #universe-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Top World HUD Bar */
+    #top-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--glass);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-chip {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      padding-right: 6px;
+    }
+
+    .stat-chip {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .hearts-chip {
+      color: var(--crimson);
+      letter-spacing: 2px;
+    }
+
+    .streak-chip {
+      color: var(--gold);
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .mode-chip {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(14, 116, 144, 0.35);
+      color: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      background: var(--cyan);
+      color: #040714;
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .lifeline-btn {
+      border-color: var(--gold);
+      background: rgba(202, 138, 4, 0.28);
+      color: var(--gold);
+    }
+
+    .lifeline-btn:hover:not(:disabled) {
+      background: var(--gold);
+      color: #040714;
+    }
+
+    /* World Proximity Prompt & Quick Travel Bar */
+    #world-prompt-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: min(96vw, 920px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .proximity-banner {
+      pointer-events: auto;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .prox-text {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .prox-text span {
+      color: var(--gold);
+    }
+
+    .enter-world-btn {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 6px 14px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, var(--emerald), #16a34a);
+      color: #041008;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .quick-travel-strip {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(11, 18, 40, 0.88);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 5px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .travel-pill {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      transition: all 0.14s ease;
+    }
+
+    .travel-pill:hover,
+    .travel-pill.near {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.25);
+      color: #ffffff;
+    }
+
+    /* Touch Virtual D-Pad for Mobile / Tablet Exploration */
+    #touch-dpad {
+      position: fixed;
+      bottom: 86px;
+      left: 16px;
+      z-index: 15;
+      display: none;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+    }
+
+    @media (max-width: 820px) {
+      #touch-dpad.active-dpad {
+        display: grid;
+      }
+    }
+
+    .dpad-btn {
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--cyan);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-btn:active {
+      background: var(--cyan);
+      color: #040714;
+    }
+
+    /* Active Question Hologram Panel */
+    #question-panel {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.92));
+      border: 2px solid var(--cyan);
+      border-radius: 16px;
+      padding: 10px 16px;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .q-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .source-badge {
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .source-pyq {
+      background: rgba(250, 204, 21, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+    }
+
+    .source-sqp {
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid #c084fc;
+      color: #e9d5ff;
+    }
+
+    .marks-badge {
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid var(--emerald);
+      color: #86efac;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    #q-body {
+      font-size: clamp(0.95rem, 2.1vw, 1.16rem);
+      font-weight: 700;
+      line-height: 1.38;
+      color: #ffffff;
+    }
+
+    /* 4-Option Interactive Deck */
+    #option-deck {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: min(96vw, 960px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 680px) {
+      #option-deck {
+        grid-template-columns: repeat(2, 1fr);
+        bottom: 62px;
+      }
+    }
+
+    .opt-card {
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.93);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .opt-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .opt-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.24), rgba(15, 23, 42, 0.96));
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
+      transform: translateY(-3px);
+    }
+
+    .opt-card.eliminated {
+      opacity: 0.22;
+      border-color: #475569;
+      pointer-events: none;
+    }
+
+    .opt-card.reveal-correct {
+      border-color: var(--emerald);
+      background: rgba(34, 197, 94, 0.28);
+    }
+
+    .opt-card.reveal-wrong {
+      border-color: var(--crimson);
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .opt-tag {
+      display: inline-block;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 1px 8px;
+      border-radius: 6px;
+      background: var(--cyan);
+      color: #040714;
+      margin-bottom: 4px;
+    }
+
+    .opt-card.selected .opt-tag {
+      background: var(--gold);
+    }
+
+    .opt-label {
+      font-size: clamp(0.78rem, 1.7vw, 0.9rem);
+      font-weight: 600;
+      line-height: 1.25;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+
+    /* Bottom Action Bar */
+    #bottom-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 14;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: rgba(11, 18, 40, 0.9);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .ctrl-pill {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
+    .ctrl-pill:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-primary {
+      background: linear-gradient(135deg, var(--emerald), #16a34a);
+      color: #041008;
+      border: none;
+    }
+
+    /* Marking Scheme Breakdown Drawer / Toast */
+    #scheme-drawer {
+      position: fixed;
+      top: 165px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: 720px;
+      width: 92%;
+      background: rgba(9, 14, 34, 0.97);
+      border-left: 5px solid var(--emerald);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    #scheme-drawer.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #scheme-drawer.wrong {
+      border-left-color: var(--crimson);
+    }
+
+    .scheme-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .scheme-text {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .scheme-steps {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.3);
+      font-size: 0.82rem;
+      color: #93c5fd;
+    }
+
+    /* Fullscreen Modals (Island Sanctuary Drawer & Analytics Report) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.82), rgba(4, 7, 20, 0.94));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+
+    .hub-card {
+      background: linear-gradient(160deg, #0f172a, #1e1b4b);
+      border: 2px solid var(--cyan);
+      border-radius: 22px;
+      max-width: 820px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 0 60px rgba(56, 189, 248, 0.26);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .hub-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .examverse-logo {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(1.65rem, 4vw, 2.35rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #22c55e, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-tagline {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .config-section {
+      background: rgba(11, 18, 40, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .section-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Chapter Selector Grid inside Island Sanctuary */
+    .chapter-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chapter-chip {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      transition: all 0.14s ease;
+    }
+
+    .chapter-chip:hover,
+    .chapter-chip.active {
+      background: var(--gold);
+      color: #040714;
+      border-color: var(--gold);
+    }
+
+    /* Interactive Exam Mode Selector Grid */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .mode-tile {
+      cursor: pointer;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(56, 189, 248, 0.3);
+      background: rgba(30, 41, 59, 0.78);
+      color: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tile:hover {
+      border-color: var(--cyan);
+    }
+
+    .mode-tile.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(250, 204, 21, 0.18));
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.22);
+    }
+
+    .mode-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .mode-desc {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    /* Source Filter & Timer Controls */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-chip {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    .filter-chip.active {
+      background: var(--cyan);
+      color: #040714;
+      border-color: var(--cyan);
+    }
+
+    .timer-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-control input[type="range"] {
+      width: 110px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .timer-box {
+      width: 58px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--gold);
+      background: #0f172a;
+      color: var(--gold);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* End Report Analytics */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    @media (max-width: 560px) {
+      .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .analytic-tile {
+      background: rgba(11, 18, 40, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .analytic-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .analytic-lbl {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .audit-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(11, 18, 40, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .audit-item {
+      background: rgba(30, 41, 59, 0.75);
+      border-left: 4px solid var(--emerald);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      line-height: 1.38;
+    }
+
+    .audit-item.wrong {
+      border-left-color: var(--crimson);
+    }
+
+    .audit-top {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.75rem;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .primary-cta {
+      width: 100%;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #040714;
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.38);
+    }
+
+    .secondary-btn {
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen 3D Floating Archipelago Canvas -->
+  <canvas id="universe-canvas"></canvas>
+
+  <!-- World Exploration HUD (Visible while walking around the 3D archipelago) -->
+  <div id="top-hud">
+    <div class="hud-bar">
+      <div class="hud-group">
+        <span class="brand-chip">EXAMVERSE ARCHIPELAGO</span>
+        <span class="stat-chip mode-chip" id="hud-location">ISLAND: CENTRAL SKY-HUB</span>
+        <span class="stat-chip streak-chip" id="hud-best-top">🏆 BEST: 0</span>
+      </div>
+      <div class="hud-group">
+        <span class="stat-chip" style="color:var(--text-dim);">WASD WALK • SPACE JUMP • DRAG ORBIT</span>
+        <button class="hud-btn" id="btn-jump-hud" onclick="triggerExplorerJump()">🦘 JUMP [SPACE]</button>
+        <button class="hud-btn" id="btn-sound-world" onclick="toggleSound()">🔊 SFX</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- World Proximity Prompt & Quick Island Bridge Travel -->
+  <div id="world-prompt-bar">
+    <div class="proximity-banner" id="proximity-banner">
+      <div class="prox-text" id="prox-text">
+        Walk onto an island or portal and press <span>[E / ENTER]</span> to open its Chapters, PYQs & Sample Papers!
+      </div>
+      <button class="enter-world-btn" id="btn-enter-sanctuary" onclick="openNearbySanctuary()">ENTER ISLAND SANCTUARY</button>
+    </div>
+
+    <div class="quick-travel-strip">
+      <button class="travel-pill" id="travel-hub" onclick="warpExplorerTo('Hub')">🏝️ Central Hub</button>
+      <button class="travel-pill" id="travel-Mathematics" onclick="warpExplorerTo('Mathematics')">📐 Math Island</button>
+      <button class="travel-pill" id="travel-Science" onclick="warpExplorerTo('Science')">🧪 Science Island</button>
+      <button class="travel-pill" id="travel-Social Science" onclick="warpExplorerTo('Social Science')">🌍 SST Island</button>
+      <button class="travel-pill" id="travel-English" onclick="warpExplorerTo('English')">📖 English Island</button>
+    </div>
+  </div>
+
+  <!-- Touch D-Pad for Mobile / Tablet Exploration -->
+  <div id="touch-dpad" class="active-dpad">
+    <div></div>
+    <button class="dpad-btn" id="dpad-up">▲</button>
+    <div></div>
+    <button class="dpad-btn" id="dpad-left">◀</button>
+    <button class="dpad-btn" id="dpad-enter" onclick="openNearbySanctuary()">●</button>
+    <button class="dpad-btn" id="dpad-right">▶</button>
+    <div></div>
+    <button class="dpad-btn" id="dpad-down">▼</button>
+    <div></div>
+  </div>
+
+  <!-- Active Exam Challenge HUD (Visible during PYQ / SQP 3D challenge) -->
+  <div id="exam-hud" class="hidden" style="position:fixed;top:10px;left:12px;right:12px;z-index:14;pointer-events:none;display:flex;flex-direction:column;gap:8px;">
+    <div class="hud-bar">
+      <div class="hud-group">
+        <span class="brand-chip">EXAMVERSE 3D</span>
+        <span class="stat-chip mode-chip" id="hud-mode">3D GATE RUNNER</span>
+        <span class="stat-chip hearts-chip" id="hud-hearts">♥♥♥</span>
+        <span class="stat-chip" id="hud-score">SCORE: 0</span>
+        <span class="stat-chip streak-chip" id="hud-streak">STREAK x1</span>
+      </div>
+      <div class="hud-group">
+        <span class="stat-chip" id="hud-progress">Q 1/10</span>
+        <span class="stat-chip" id="hud-timer">⏱️ 15.0s</span>
+        <button class="hud-btn lifeline-btn" id="btn-5050" onclick="useFiftyFifty()">📡 50-50 (1)</button>
+        <button class="hud-btn" id="btn-sound" onclick="toggleSound()">🔊 SFX</button>
+        <button class="hud-btn" onclick="exitExamToWorld()">🏝️ ARCHIPELAGO</button>
+      </div>
+    </div>
+
+    <div id="question-panel">
+      <div class="q-meta-row">
+        <span id="q-subject-chapter" style="color:var(--cyan);font-weight:700;">MATHEMATICS • REAL NUMBERS</span>
+        <span class="source-badge source-pyq" id="q-source-badge">CBSE 2024 BOARD • SET 1</span>
+        <span class="marks-badge" id="q-marks-badge">+1 MARK • MCQ</span>
+      </div>
+      <div id="q-body">Initializing EXAMVERSE Question Matrix...</div>
+    </div>
+  </div>
+
+  <!-- Official CBSE Marking Scheme & Explanation Drawer -->
+  <div id="scheme-drawer">
+    <div class="scheme-header">
+      <span id="scheme-title">✅ CBSE MARKING SCHEME VERIFIED</span>
+      <span id="scheme-points">+150 PTS</span>
+    </div>
+    <div class="scheme-text" id="scheme-explanation"></div>
+    <div class="scheme-steps" id="scheme-steps"></div>
+  </div>
+
+  <!-- 4-Option Interactive Deck -->
+  <div id="option-deck" class="hidden">
+    <div class="opt-card" id="opt-card-0" onclick="handleOptionAction(0)">
+      <div class="opt-tag">OPTION A [1]</div>
+      <div class="opt-label" id="opt-text-0">Option A</div>
+    </div>
+    <div class="opt-card" id="opt-card-1" onclick="handleOptionAction(1)">
+      <div class="opt-tag">OPTION B [2]</div>
+      <div class="opt-label" id="opt-text-1">Option B</div>
+    </div>
+    <div class="opt-card" id="opt-card-2" onclick="handleOptionAction(2)">
+      <div class="opt-tag">OPTION C [3]</div>
+      <div class="opt-label" id="opt-text-2">Option C</div>
+    </div>
+    <div class="opt-card" id="opt-card-3" onclick="handleOptionAction(3)">
+      <div class="opt-tag">OPTION D [4]</div>
+      <div class="opt-label" id="opt-text-3">Option D</div>
+    </div>
+  </div>
+
+  <!-- Bottom Exam Controls Bar -->
+  <div id="bottom-bar" class="hidden">
+    <button class="ctrl-pill" id="btn-prev-lane" onclick="shiftSelection(-1)">◀ PREV [A/◀]</button>
+    <button class="ctrl-pill ctrl-primary" id="btn-confirm-action" onclick="confirmCurrentSelection()">⚡ NITRO LOCK [SPACE]</button>
+    <button class="ctrl-pill" id="btn-next-lane" onclick="shiftSelection(1)">NEXT [D/▶] ▶</button>
+  </div>
+
+  <!-- Island Sanctuary Modal (Chapters, PYQs vs SQPs, Timer & Exam Mode Launch) -->
+  <div id="sanctuary-modal" class="modal-backdrop hidden">
+    <div class="hub-card">
+      <div class="hub-header">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <button type="button" class="secondary-btn" onclick="closeSanctuaryModal()">← WALK ON ISLAND [ESC]</button>
+          <span class="stat-chip streak-chip" id="sanctuary-pool-count">0 Questions Available</span>
+        </div>
+        <div class="examverse-logo" id="sanctuary-title">MATHEMATICS SKY-ISLAND</div>
+        <p class="hub-tagline" id="sanctuary-subtitle">Select a CBSE Class 10 chapter, filter PYQs or Sample Papers, and launch a 3D challenge.</p>
+      </div>
+
+      <!-- Step 1: Chapter Selection -->
+      <div class="config-section">
+        <div class="section-label">
+          <span>1. Select Chapter inside Island</span>
+          <span id="sanctuary-chapter-hint" style="color:var(--cyan);font-size:0.75rem;">All Chapters Selected</span>
+        </div>
+        <div class="chapter-grid" id="sanctuary-chapter-grid"></div>
+      </div>
+
+      <!-- Step 2: Paper Source (PYQ / SQP) & Editable Time -->
+      <div class="config-section">
+        <div class="section-label">
+          <span>2. Paper Source & Time Per Question</span>
+          <span id="timer-readout" style="color:var(--gold);">15s / Question</span>
+        </div>
+        <div class="filter-row">
+          <div class="chip-group">
+            <button type="button" class="filter-chip active" id="src-all" onclick="selectSourceFilter('ALL')">All Papers (PYQ + SQP)</button>
+            <button type="button" class="filter-chip" id="src-pyq" onclick="selectSourceFilter('PYQ')">Board PYQs Only</button>
+            <button type="button" class="filter-chip" id="src-sqp" onclick="selectSourceFilter('SQP')">CBSE Sample Papers (SQP)</button>
+          </div>
+          <div class="timer-control">
+            <span style="font-size:0.78rem;color:var(--text-dim);">Seconds:</span>
+            <input type="range" id="hub-time-slider" min="5" max="60" value="15" oninput="updateQuestionTime(this.value)" />
+            <input type="number" id="hub-time-input" class="timer-box" min="5" max="90" value="15" onchange="updateQuestionTime(this.value)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Interactive 3D Exam Mode -->
+      <div class="config-section">
+        <div class="section-label">
+          <span>3. Select 3D Challenge Mode</span>
+        </div>
+        <div class="mode-grid">
+          <div class="mode-tile active" id="mode-tile-runner" onclick="selectExamMode('runner')">
+            <div class="mode-title">🏎️ 3D Gate Runner</div>
+            <div class="mode-desc">Steer across 4 holographic highway gates before timer impact.</div>
+          </div>
+          <div class="mode-tile" id="mode-tile-orbital" onclick="selectExamMode('orbital')">
+            <div class="mode-title">🪐 3D Orbital Core Defense</div>
+            <div class="mode-desc">Blast 3D answer monoliths orbiting the Knowledge Core.</div>
+          </div>
+          <div class="mode-tile" id="mode-tile-board" onclick="selectExamMode('board')">
+            <div class="mode-title">📋 CBSE Board Simulator</div>
+            <div class="mode-desc">Official Marking Scheme (+1 / −0.25) with full rubric audit.</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="primary-cta" id="btn-start-sanctuary-exam" onclick="launchSanctuaryExam()">
+        🚀 LAUNCH 3D BOARD CHALLENGE
+      </button>
+    </div>
+  </div>
+
+  <!-- Post-Exam CBSE Marking Scheme Analytics Modal -->
+  <div id="report-modal" class="modal-backdrop hidden">
+    <div class="hub-card">
+      <div class="hub-header">
+        <div class="examverse-logo" id="report-title">EXAMVERSE BOARD AUDIT</div>
+        <p class="hub-tagline" id="report-subtitle">Complete CBSE Marking Scheme & Source-Labelled Performance Breakdown</p>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="analytic-tile">
+          <div class="analytic-val" id="rep-score">0</div>
+          <div class="analytic-lbl">EXAMVERSE SCORE</div>
+        </div>
+        <div class="analytic-tile">
+          <div class="analytic-val" id="rep-marks">0 / 0</div>
+          <div class="analytic-lbl">CBSE BOARD MARKS</div>
+        </div>
+        <div class="analytic-tile">
+          <div class="analytic-val" id="rep-acc">0%</div>
+          <div class="analytic-lbl">ACCURACY</div>
+        </div>
+        <div class="analytic-tile">
+          <div class="analytic-val" id="rep-best">0</div>
+          <div class="analytic-lbl">ALL-TIME BEST</div>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>Official CBSE Marking Scheme & Stepwise Solutions</span>
+        <span style="color:var(--cyan);font-size:0.75rem;">Scroll to audit every question</span>
+      </div>
+      <div class="audit-list" id="audit-list"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="secondary-btn" style="flex:1;" onclick="openSanctuaryForSubject(selectedSubject)">📚 CHAPTER SANCTUARY</button>
+        <button class="primary-cta" style="flex:2;" onclick="exitExamToWorld()">🏝️ RETURN TO FLOATING ARCHIPELAGO</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * EXAMVERSE Authentic CBSE Class 10 Question Repository
+     * Includes Previous Year Questions (PYQs) + Official CBSE Sample Question Papers (SQPs)
+     * with source tags, chapters, marking scheme rubrics, and stepwise explanations.
+     */
+    const EXAMVERSE_BANK = [
+      // ==================== MATHEMATICS (PYQs + CBSE SQPs) ====================
+      {
+        subject: "Mathematics",
+        chapter: "Real Numbers",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Standard Set 1",
+        marks: 1,
+        q: "If two positive integers p and q are written as p = a²b³ and q = a³b (where a, b are prime numbers), then LCM(p, q) is:",
+        options: ["ab", "a²b", "a³b³", "a⁵b⁴"],
+        answer: 2,
+        explanation: "LCM of prime-factorized numbers is the product of the greatest power of each prime factor involved.",
+        markingScheme: "Step 1 (0.5M): Compare exponents of primes a (max 2,3 → 3) and b (max 3,1 → 3). Step 2 (0.5M): LCM(p, q) = a³b³."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Polynomials",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q4",
+        marks: 1,
+        q: "If one zero of the quadratic polynomial x² + 3x + k is 2, then the value of k is:",
+        options: ["10", "−10", "−7", "−2"],
+        answer: 1,
+        explanation: "Since x = 2 is a zero of p(x) = x² + 3x + k, substituting x = 2 yields p(2) = 0.",
+        markingScheme: "Step 1 (0.5M): p(2) = (2)² + 3(2) + k = 0 → 4 + 6 + k = 0. Step 2 (0.5M): k = −10."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Pair of Linear Equations",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Standard Set 2",
+        marks: 1,
+        q: "The pair of equations x + 2y + 5 = 0 and −3x − 6y + 1 = 0 has:",
+        options: ["A unique solution", "Exactly two solutions", "Infinitely many solutions", "No solution"],
+        answer: 3,
+        explanation: "Comparing ratios a₁/a₂ = 1/(−3), b₁/b₂ = 2/(−6) = −1/3, and c₁/c₂ = 5/1 shows a₁/a₂ = b₁/b₂ ≠ c₁/c₂ (parallel lines).",
+        markingScheme: "Step 1 (0.5M): Verify a₁/a₂ = b₁/b₂ = −1/3 ≠ c₁/c₂ (5). Step 2 (0.5M): Parallel lines never intersect → No solution."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Quadratic Equations",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2022 Term-2 • Set 1",
+        marks: 1,
+        q: "Find the value of k for which the quadratic equation 2x² + kx + 3 = 0 has two real and equal roots:",
+        options: ["±2√6", "±√6", "±6", "±3√2"],
+        answer: 0,
+        explanation: "A quadratic equation ax² + bx + c = 0 has equal real roots when discriminant D = b² − 4ac = 0.",
+        markingScheme: "Step 1 (0.5M): k² − 4(2)(3) = 0 → k² = 24. Step 2 (0.5M): k = ±√24 = ±2√6."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Arithmetic Progressions",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2023-24 Sample Paper • Q7",
+        marks: 1,
+        q: "Which term of the AP: 21, 18, 15, ... is −81?",
+        options: ["34th term", "35th term", "36th term", "33rd term"],
+        answer: 1,
+        explanation: "Here a = 21 and common difference d = 18 − 21 = −3. Using aₙ = a + (n − 1)d = −81.",
+        markingScheme: "Step 1 (0.5M): 21 + (n − 1)(−3) = −81 → (n − 1)(−3) = −102. Step 2 (0.5M): n − 1 = 34 → n = 35."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Coordinate Geometry",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Basic Set 2",
+        marks: 1,
+        q: "The distance of the point P(−6, 8) from the origin O(0, 0) is:",
+        options: ["8 units", "2√7 units", "10 units", "6 units"],
+        answer: 2,
+        explanation: "By the distance formula from origin, OP = √(x² + y²) = √((−6)² + 8²).",
+        markingScheme: "Step 1 (0.5M): OP = √(36 + 64) = √100. Step 2 (0.5M): OP = 10 units."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Introduction to Trigonometry",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Standard Set 1",
+        marks: 1,
+        q: "What is the simplified value of (sec² θ − 1)(1 − cosec² θ)?",
+        options: ["1", "−1", "0", "2"],
+        answer: 1,
+        explanation: "Using fundamental identities: sec²θ − 1 = tan²θ and 1 − cosec²θ = −cot²θ.",
+        markingScheme: "Step 1 (0.5M): Substitute tan²θ × (−cot²θ). Step 2 (0.5M): Since tanθ·cotθ = 1, product = −1."
+      },
+      {
+        subject: "Mathematics",
+        chapter: "Probability",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q18",
+        marks: 1,
+        q: "Two dice are thrown simultaneously. What is the probability that the sum of the two numbers appearing on top is 10?",
+        options: ["1/12", "1/9", "1/6", "5/36"],
+        answer: 0,
+        explanation: "Total outcomes = 36. Outcomes giving sum 10 are (4, 6), (5, 5), and (6, 4) — 3 favorable outcomes.",
+        markingScheme: "Step 1 (0.5M): Favorable outcomes = 3 out of 36. Step 2 (0.5M): P(sum = 10) = 3/36 = 1/12."
+      },
+
+      // ==================== SCIENCE (PYQs + CBSE SQPs) ====================
+      {
+        subject: "Science",
+        chapter: "Chemical Reactions & Equations",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 1",
+        marks: 1,
+        q: "MnO₂ + 4HCl → MnCl₂ + 2H₂O + Cl₂. Identify the substance oxidized and the oxidizing agent respectively:",
+        options: ["HCl & MnO₂", "MnO₂ & HCl", "MnCl₂ & Cl₂", "H₂O & MnO₂"],
+        answer: 0,
+        explanation: "HCl loses hydrogen to form Cl₂ (so HCl is oxidized). MnO₂ loses oxygen to form MnCl₂ (so MnO₂ is reduced and acts as the oxidizing agent).",
+        markingScheme: "0.5M for identifying HCl as substance oxidized + 0.5M for identifying MnO₂ as oxidizing agent."
+      },
+      {
+        subject: "Science",
+        chapter: "Acids, Bases & Salts",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q3",
+        marks: 1,
+        q: "An aqueous solution turns red litmus solution blue. Excess addition of which solution would reverse the change?",
+        options: ["Baking powder", "Lime water", "Ammonium hydroxide", "Hydrochloric acid"],
+        answer: 3,
+        explanation: "Turning red litmus blue indicates a basic solution. Adding excess strong acid (HCl) neutralizes the base and turns blue litmus back to red.",
+        markingScheme: "1M: Identifying Hydrochloric acid (HCl) as the acidic reagent that neutralizes the base."
+      },
+      {
+        subject: "Science",
+        chapter: "Metals & Non-metals",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 3",
+        marks: 1,
+        q: "Which of the following pairs of reactants will undergo a single displacement reaction?",
+        options: ["CuSO₄ + Fe", "ZnSO₄ + Cu", "FeSO₄ + Ag", "MgSO₄ + Zn"],
+        answer: 0,
+        explanation: "According to the reactivity series, Iron (Fe) is more reactive than Copper (Cu), so Fe displaces Cu from aqueous CuSO₄.",
+        markingScheme: "1M: CuSO₄(aq) + Fe(s) → FeSO₄(aq) + Cu(s); other metals listed are less reactive than the salt cation."
+      },
+      {
+        subject: "Science",
+        chapter: "Carbon & its Compounds",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Compartment",
+        marks: 1,
+        q: "How many covalent bonds are present in a single molecule of ethane (C₂H₆)?",
+        options: ["6 covalent bonds", "7 covalent bonds", "8 covalent bonds", "5 covalent bonds"],
+        answer: 1,
+        explanation: "In C₂H₆, two carbon atoms share 1 pair of electrons (1 C–C bond) and 6 hydrogen atoms share 1 pair each (6 C–H bonds).",
+        markingScheme: "1M: Total covalent bonds = 1 (C–C) + 6 (C–H) = 7 covalent bonds."
+      },
+      {
+        subject: "Science",
+        chapter: "Life Processes",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2023-24 Sample Paper • Q9",
+        marks: 1,
+        q: "In human beings, the breakdown of pyruvate to give carbon dioxide, water, and energy takes place in:",
+        options: ["Cytoplasm", "Mitochondria", "Chloroplast", "Nucleus"],
+        answer: 1,
+        explanation: "Glycolysis converts glucose to pyruvate in cytoplasm, while aerobic respiration breaks down pyruvate inside mitochondria.",
+        markingScheme: "1M: Mitochondria (site of aerobic cellular respiration yielding high ATP)."
+      },
+      {
+        subject: "Science",
+        chapter: "Light – Reflection & Refraction",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Set 1",
+        marks: 1,
+        q: "An object is placed at 30 cm in front of a convex mirror of focal length 15 cm. The image formed is:",
+        options: ["Real & inverted", "Virtual & diminished", "Virtual & magnified", "Real & same size"],
+        answer: 1,
+        explanation: "A convex mirror always diverges light rays and forms a virtual, erect, and diminished image behind the mirror between P and F.",
+        markingScheme: "1M: Virtual, erect, and diminished image (magnification m = +1/3 < 1)."
+      },
+      {
+        subject: "Science",
+        chapter: "Electricity",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2020 Board • Set 1",
+        marks: 1,
+        q: "A cylindrical conductor of length 'l' and area 'A' has resistance 'R'. Another wire of length '2l' and same R & material has area:",
+        options: ["A/2", "3A/2", "2A", "3A"],
+        answer: 2,
+        explanation: "Resistance R = ρ(l/A). When length becomes 2l and resistivity ρ stays constant, area must double to keep R unchanged.",
+        markingScheme: "Step 1 (0.5M): R = ρ(2l / A'). Step 2 (0.5M): Equating to ρ(l/A) gives A' = 2A."
+      },
+      {
+        subject: "Science",
+        chapter: "Magnetic Effects of Electric Current",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q14",
+        marks: 1,
+        q: "Inside a long current-carrying straight solenoid, the magnetic field lines are:",
+        options: ["Circular loops around ends", "Parallel straight lines (uniform field)", "Zero at the central axis", "Diverging radially outward"],
+        answer: 1,
+        explanation: "Inside a solenoid, magnetic field lines are parallel and equidistant, indicating a uniform magnetic field at all interior points.",
+        markingScheme: "1M: Parallel straight lines showing that the magnetic field is uniform inside the solenoid."
+      },
+
+      // ==================== SOCIAL SCIENCE (PYQs + CBSE SQPs) ====================
+      {
+        subject: "Social Science",
+        chapter: "Nationalism in India",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 1",
+        marks: 1,
+        q: "Who among the following organized the 'Depressed Classes Association' in 1930?",
+        options: ["Mahatma Gandhi", "Dr. B.R. Ambedkar", "Jawaharlal Nehru", "Subhas Chandra Bose"],
+        answer: 1,
+        explanation: "Dr. B.R. Ambedkar organized the Depressed Classes Association in 1930 and clashed with Mahatma Gandhi at the Second Round Table Conference over separate electorates.",
+        markingScheme: "1M: Dr. B.R. Ambedkar (1930 Depressed Classes Association)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Rise of Nationalism in Europe",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q1",
+        marks: 1,
+        q: "Which of the following treaties recognized Greece as an independent nation in 1832?",
+        options: ["Treaty of Vienna", "Treaty of Constantinople", "Treaty of Versailles", "Treaty of Frankfurt"],
+        answer: 1,
+        explanation: "Following the Greek War of Independence starting in 1821, the Treaty of Constantinople (1832) formally recognized Greece as an independent nation.",
+        markingScheme: "1M: Treaty of Constantinople of 1832."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Power Sharing",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Set 1",
+        marks: 1,
+        q: "In Belgium, out of the total population, 59% live in the Flemish region and speak which language?",
+        options: ["French", "Dutch", "German", "English"],
+        answer: 1,
+        explanation: "Belgium's ethnic composition: 59% live in the Flemish region and speak Dutch, 40% live in Wallonia and speak French, and 1% speak German.",
+        markingScheme: "1M: Dutch (spoken by 59% population in the Flemish region)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Federalism",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2023-24 Sample Paper • Q11",
+        marks: 1,
+        q: "Which subject falls under the 'Concurrent List' of the Indian Constitution?",
+        options: ["Defence", "Police", "Education", "Currency"],
+        answer: 2,
+        explanation: "Education, Forest, Trade Unions, Marriage, and Adoption belong to the Concurrent List where both Union and State governments can legislate.",
+        markingScheme: "1M: Education (Defence & Currency are Union List; Police is State List)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Agriculture",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 2",
+        marks: 1,
+        q: "Which one of the following is a 'Rabi' crop sown in winter and harvested in summer?",
+        options: ["Paddy (Rice)", "Wheat", "Jowar", "Cotton"],
+        answer: 1,
+        explanation: "Rabi crops (wheat, barley, peas, gram, mustard) are sown in winter from October to December and harvested in summer from April to June.",
+        markingScheme: "1M: Wheat (Paddy, Jowar, and Cotton are Kharif crops)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Resources & Development",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q7",
+        marks: 1,
+        q: "Which soil type is ideal for growing cotton and is also known as 'Regur' soil?",
+        options: ["Alluvial Soil", "Black Soil", "Laterite Soil", "Red & Yellow Soil"],
+        answer: 1,
+        explanation: "Black soil (Regur soil) is rich in calcium carbonate, magnesium, potash, and lime, and holds moisture well for cotton cultivation.",
+        markingScheme: "1M: Black Soil (Regur / Black Cotton Soil)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Money & Credit",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2022 Term-2 • Set 2",
+        marks: 1,
+        q: "Who supervises the functioning of formal sources of loans in India?",
+        options: ["Ministry of Finance", "Reserve Bank of India (RBI)", "State Bank of India", "NITI Aayog"],
+        answer: 1,
+        explanation: "The Reserve Bank of India (RBI) monitors banks in maintaining cash balances and ensures credit reaches small farmers and borrowers.",
+        markingScheme: "1M: Reserve Bank of India (RBI)."
+      },
+      {
+        subject: "Social Science",
+        chapter: "Sectors of the Indian Economy",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Set 3",
+        marks: 1,
+        q: "Under MGNREGA 2005, how many days of guaranteed wage employment in a year are assured to rural households?",
+        options: ["100 days", "150 days", "200 days", "120 days"],
+        answer: 0,
+        explanation: "Mahatma Gandhi National Rural Employment Guarantee Act 2005 guarantees 100 days of wage employment per year to all able rural households.",
+        markingScheme: "1M: 100 days of guaranteed employment (or unemployment allowance if work is not provided)."
+      },
+
+      // ==================== ENGLISH (PYQs + CBSE SQPs) ====================
+      {
+        subject: "English",
+        chapter: "First Flight – Nelson Mandela",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 1",
+        marks: 1,
+        q: "According to Nelson Mandela in 'Long Walk to Freedom', what is the greatest wealth of his country?",
+        options: ["Minerals and gems", "Its people", "Fertile soil", "Military strength"],
+        answer: 1,
+        explanation: "Mandela writes that although South Africa is rich in minerals and gems beneath its soil, its greatest wealth is its people, finer and truer than the purest diamonds.",
+        markingScheme: "1M: Its people (value-based comprehension from First Flight prose)."
+      },
+      {
+        subject: "English",
+        chapter: "First Flight – Fire and Ice",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Set 1",
+        marks: 1,
+        q: "In Robert Frost's poem 'Fire and Ice', what does 'Ice' symbolically represent?",
+        options: ["Greed and avarice", "Hatred and cold indifference", "Natural winter storms", "Scientific progress"],
+        answer: 1,
+        explanation: "In Frost's symbolic poem, 'Fire' stands for uncontrolled human desire and greed, whereas 'Ice' stands for cold hatred, rigidity, and insensitivity.",
+        markingScheme: "1M: Hatred / cold indifference / insensitivity."
+      },
+      {
+        subject: "English",
+        chapter: "Footprints Without Feet – A Triumph of Surgery",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 2",
+        marks: 1,
+        q: "How did Dr. Herriot cure Tricki at the surgery without using any medicinal drugs?",
+        options: ["Strict diet & exercise", "Special vitamin injections", "Herbal supplements", "Complete bed rest"],
+        answer: 0,
+        explanation: "Dr. Herriot diagnosed Tricki's ailment as overfeeding and lack of exercise. He withheld food for two days (giving only water) and let Tricki play with other dogs.",
+        markingScheme: "1M: Controlling diet (no food for two days, plenty of water) and regular physical exercise."
+      },
+      {
+        subject: "English",
+        chapter: "First Flight – The Ball Poem",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q6",
+        marks: 1,
+        q: "Why does the poet in 'The Ball Poem' refuse to intrude or offer the boy money to buy another ball?",
+        options: ["He had no money", "To let him learn the epistemology of loss", "The shop was closed", "The boy was rude"],
+        answer: 1,
+        explanation: "John Berryman states that money is external; the boy must sense his first responsibility and learn the 'epistemology of loss' — how to stand up after losing something dear.",
+        markingScheme: "1M: To allow the boy to understand responsibility and the epistemology of loss independently."
+      },
+      {
+        subject: "English",
+        chapter: "First Flight – A Letter to God",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2023-24 Sample Paper • Q5",
+        marks: 1,
+        q: "Why did Lencho call the post office employees 'a bunch of crooks' in his second letter to God?",
+        options: ["They tore his letter", "He received 70 pesos instead of 100", "They laughed at his handwriting", "They delayed delivery"],
+        answer: 1,
+        explanation: "Lencho had unshakeable faith that God could neither make a mistake nor deny his request, so he assumed the post office staff stole the remaining 30 pesos.",
+        markingScheme: "1M: He received only 70 pesos out of 100 and suspected the post office employees of taking the missing 30 pesos."
+      },
+      {
+        subject: "English",
+        chapter: "First Flight – Glimpses of India",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2023 Board • Set 2",
+        marks: 1,
+        q: "What are the traditional Goan bakers known as in 'A Baker from Goa'?",
+        options: ["Bol", "Pader", "Kabai", "Kaskai"],
+        answer: 1,
+        explanation: "Traditional Goan village bakers are known as 'paders', who announced their arrival each morning with the musical 'jhang, jhang' sound of their bamboo staff.",
+        markingScheme: "1M: Pader (Bol is sweet bread; Kabai is the single-piece frock worn by bakers)."
+      },
+      {
+        subject: "English",
+        chapter: "Footprints Without Feet – Footprints Without Feet",
+        sourceType: "SQP",
+        sourceLabel: "CBSE 2024-25 Sample Paper • Q8",
+        marks: 1,
+        q: "How did Griffin become invisible in H.G. Wells' story 'Footprints Without Feet'?",
+        options: ["By wearing a magic cloak", "By swallowing certain rare drugs", "By standing in a mirror chamber", "By painting his skin"],
+        answer: 1,
+        explanation: "Griffin, a brilliant but lawless scientist, carried out experiments proving the human body could become invisible and swallowed rare drugs that made his body transparent like a sheet of glass.",
+        markingScheme: "1M: He discovered and swallowed rare drugs that rendered his body transparent as a sheet of glass."
+      },
+      {
+        subject: "English",
+        chapter: "First Flight – Madam Rides the Bus",
+        sourceType: "PYQ",
+        sourceLabel: "CBSE 2024 Board • Set 3",
+        marks: 1,
+        q: "What was Valli's deepest desire in 'Madam Rides the Bus'?",
+        options: ["To visit a circus", "To ride on the bus to town", "To buy a toy train", "To go to school in the city"],
+        answer: 1,
+        explanation: "Eight-year-old Valliammai's strongest desire was to ride on the bus that travelled between her village and the nearest town, saving sixty paise carefully for the round trip.",
+        markingScheme: "1M: To take a ride on the bus between her village and the nearest town."
+      }
+    ];
+
+    /**
+     * Web Audio Synthesizer (Zero external assets required)
+     */
+    const SoundBox = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function play(f1, f2, dur, type = 'triangle', vol = 0.13) {
+        if (muted) return;
+        try {
+          ensure();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), ctx.currentTime + dur);
+          g.gain.setValueAtTime(vol, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      return {
+        shift: () => play(340, 560, 0.08, 'sine', 0.09),
+        laser: () => play(920, 240, 0.12, 'square', 0.09),
+        correct: () => {
+          play(523.25, 783.99, 0.15, 'triangle', 0.15);
+          setTimeout(() => play(783.99, 1046.5, 0.22, 'triangle', 0.15), 80);
+        },
+        wrong: () => play(175, 48, 0.34, 'sawtooth', 0.18),
+        lifeline: () => play(1150, 170, 0.42, 'sine', 0.15),
+        fanfare: () => {
+          [523, 659, 784, 1046].forEach((freq, i) => {
+            setTimeout(() => play(freq, freq * 1.03, 0.24, 'triangle', 0.14), i * 100);
+          });
+        },
+        toggle: () => {
+          muted = !muted;
+          return muted;
+        }
+      };
+    })();
+
+    /**
+     * Three.js 3D Engine Setup:
+     * 1. Floating Archipelago World (Central Sky-Hub + 4 Subject Islands connected by Sky-Bridges + Articulated Player Explorer)
+     * 2. 3D Gate Runner, 3. 3D Orbital Knowledge Core, & 4. 3D Board Chamber
+     */
+    const canvasEl = document.getElementById('universe-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040714, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
+    camera.position.set(0, 18, 28);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x040714);
+
+    // Scene Lights
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x1e1b4b, 1.05);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(16, 32, 20);
+    scene.add(keyLight);
+
+    const accentPoint = new THREE.PointLight(0xfacc15, 1.6, 65);
+    accentPoint.position.set(0, 10, 4);
+    scene.add(accentPoint);
+
+    // Starfield Dome (Always active in background)
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 850;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i += 3) {
+      starPositions[i] = (Math.random() - 0.5) * 240;
+      starPositions[i + 1] = Math.random() * 110 - 15;
+      starPositions[i + 2] = (Math.random() - 0.5) * 240;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.5, transparent: true, opacity: 0.85 });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
+
+    // === WORLD 0: FLOATING ARCHIPELAGO EXPLORATION ENVIRONMENT ===
+    const archipelagoEnv = new THREE.Group();
+    scene.add(archipelagoEnv);
+
+    // Island Definitions in 3D World Space (y = 0 is walkable surface)
+    const ISLAND_DEFS = [
+      { id: 'Hub', name: 'Central Sky-Hub', x: 0, z: 0, radius: 7.2, color: 0x38bdf8, accent: 0xfacc15, icon: '🏝️' },
+      { id: 'Mathematics', name: 'Mathematics Island', x: -22, z: -12, radius: 8.8, color: 0x6366f1, accent: 0x38bdf8, icon: '📐' },
+      { id: 'Science', name: 'Science Island', x: 22, z: -12, radius: 8.8, color: 0x10b981, accent: 0x34d399, icon: '🧪' },
+      { id: 'Social Science', name: 'Social Science Island', x: -20, z: 16, radius: 8.8, color: 0xf59e0b, accent: 0xfbbf24, icon: '🌍' },
+      { id: 'English', name: 'English Island', x: 20, z: 16, radius: 8.8, color: 0xa855f7, accent: 0xe879f9, icon: '📖' }
+    ];
+
+    const islandMeshes = [];
+    const portalBeacons = [];
+
+    function makeIslandSignTexture(title, subtitle, accentCss) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(10, 16, 36, 0.92)';
+      g.fillRect(0, 0, 512, 160);
+      g.strokeStyle = accentCss;
+      g.lineWidth = 8;
+      g.strokeRect(6, 6, 500, 148);
+
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 34px sans-serif';
+      g.textAlign = 'center';
+      g.fillText(title, 256, 68);
+
+      g.fillStyle = accentCss;
+      g.font = 'bold 22px sans-serif';
+      g.fillText(subtitle, 256, 114);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    ISLAND_DEFS.forEach((isl, idx) => {
+      const islGroup = new THREE.Group();
+      islGroup.position.set(isl.x, 0, isl.z);
+
+      // Top Walkable Platform Disc
+      const topDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(isl.radius, isl.radius * 0.88, 1.2, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0x13203d,
+          roughness: 0.45,
+          metalness: 0.5
+        })
+      );
+      topDisc.position.y = -0.6;
+      islGroup.add(topDisc);
+
+      // Glowing Rim Ring
+      const rimRing = new THREE.Mesh(
+        new THREE.TorusGeometry(isl.radius - 0.12, 0.14, 12, 36),
+        new THREE.MeshStandardMaterial({
+          color: isl.accent,
+          emissive: isl.accent,
+          emissiveIntensity: 0.65
+        })
+      );
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.position.y = 0.04;
+      islGroup.add(rimRing);
+
+      // Tapered Floating Under-Rock Cone
+      const underCone = new THREE.Mesh(
+        new THREE.ConeGeometry(isl.radius * 0.82, 7.5, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.85,
+          metalness: 0.15
+        })
+      );
+      underCone.rotation.x = Math.PI;
+      underCone.position.y = -4.9;
+      islGroup.add(underCone);
+
+      // Sanctuary Portal Archway on Subject Islands
+      if (isl.id !== 'Hub') {
+        const portalRing = new THREE.Mesh(
+          new THREE.TorusGeometry(2.1, 0.22, 14, 32),
+          new THREE.MeshStandardMaterial({
+            color: isl.accent,
+            emissive: isl.accent,
+            emissiveIntensity: 0.85
+          })
+        );
+        portalRing.position.set(0, 2.3, -isl.radius * 0.48);
+        islGroup.add(portalRing);
+
+        const portalCore = new THREE.Mesh(
+          new THREE.CircleGeometry(1.85, 28),
+          new THREE.MeshBasicMaterial({
+            color: isl.color,
+            transparent: true,
+            opacity: 0.36,
+            side: THREE.DoubleSide
+          })
+        );
+        portalCore.position.set(0, 2.3, -isl.radius * 0.48);
+        islGroup.add(portalCore);
+        portalBeacons.push({ id: isl.id, mesh: portalRing });
+      } else {
+        const hubBeacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(1.1, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xeab308,
+            emissiveIntensity: 0.75
+          })
+        );
+        hubBeacon.position.set(0, 2.5, 0);
+        islGroup.add(hubBeacon);
+        portalBeacons.push({ id: 'Hub', mesh: hubBeacon });
+      }
+
+      // Floating Nameplate above each Island
+      const signSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: makeIslandSignTexture(`${isl.icon} ${isl.name.toUpperCase()}`, isl.id === 'Hub' ? 'SPAWN & WARP HUB' : 'PRESS [E] TO ENTER', '#38bdf8'),
+          transparent: true
+        })
+      );
+      signSprite.scale.set(7.5, 2.35, 1);
+      signSprite.position.set(0, 4.9, 0);
+      islGroup.add(signSprite);
+
+      archipelagoEnv.add(islGroup);
+      islandMeshes.push({ group: islGroup, phase: idx * 1.15 });
+    });
+
+    // Sky-Bridges connecting Central Sky-Hub (index 0) to each Subject Island
+    const bridgeWalkRanges = [];
+    const hubDef = ISLAND_DEFS[0];
+
+    ISLAND_DEFS.slice(1).forEach((target) => {
+      const dx = target.x - hubDef.x;
+      const dz = target.z - hubDef.z;
+      const dist = Math.hypot(dx, dz);
+      const midX = (hubDef.x + target.x) * 0.5;
+      const midZ = (hubDef.z + target.z) * 0.5;
+      const angleY = Math.atan2(dx, dz);
+
+      const bridgeDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.36, dist),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          emissive: target.color,
+          emissiveIntensity: 0.22,
+          roughness: 0.4,
+          metalness: 0.6
+        })
+      );
+      bridgeDeck.position.set(midX, -0.18, midZ);
+      bridgeDeck.rotation.y = angleY;
+      archipelagoEnv.add(bridgeDeck);
+
+      bridgeWalkRanges.push({
+        x1: hubDef.x,
+        z1: hubDef.z,
+        x2: target.x,
+        z2: target.z,
+        halfWidth: 1.75
+      });
+    });
+
+    // Articulated 3D Roblox-Style Blocky Explorer Character (Pivot limbs + Jump + Cheer)
+    const explorerGroup = new THREE.Group();
+    const rigPivot = new THREE.Group();
+    explorerGroup.add(rigPivot);
+
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 1.35, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.28, roughness: 0.35 })
+    );
+    torso.position.y = 1.42;
+    rigPivot.add(torso);
+
+    // Blocky Jet-Pack / Study Booster on Back
+    const jetPack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.84, 0.96, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35, roughness: 0.3 })
+    );
+    jetPack.position.set(0, 1.48, -0.46);
+    rigPivot.add(jetPack);
+
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 2.12, 0);
+    rigPivot.add(headPivot);
+
+    const explorerHead = new THREE.Mesh(
+      new THREE.BoxGeometry(1.02, 1.02, 1.02),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+    );
+    explorerHead.position.y = 0.51;
+    headPivot.add(explorerHead);
+
+    // Expressive Blocky Eyes & Smile Visor
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+    const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.08), eyeMat);
+    leftEye.position.set(-0.22, 0.56, 0.51);
+    headPivot.add(leftEye);
+
+    const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.08), eyeMat);
+    rightEye.position.set(0.22, 0.56, 0.51);
+    headPivot.add(rightEye);
+
+    const grinBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.08), eyeMat);
+    grinBar.position.set(0, 0.32, 0.51);
+    headPivot.add(grinBar);
+
+    const capBrim = new THREE.Mesh(
+      new THREE.BoxGeometry(1.12, 0.16, 1.24),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+    );
+    capBrim.position.set(0, 1.04, 0.08);
+    headPivot.add(capBrim);
+
+    // Shoulder Pivot Arms (Swing opposite to legs)
+    const leftArmPivot = new THREE.Group();
+    leftArmPivot.position.set(-0.82, 1.98, 0);
+    const leftArmMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 1.25, 0.48),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+    );
+    leftArmMesh.position.y = -0.52;
+    leftArmPivot.add(leftArmMesh);
+    rigPivot.add(leftArmPivot);
+
+    const rightArmPivot = new THREE.Group();
+    rightArmPivot.position.set(0.82, 1.98, 0);
+    const rightArmMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 1.25, 0.48),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+    );
+    rightArmMesh.position.y = -0.52;
+    rightArmPivot.add(rightArmMesh);
+    rigPivot.add(rightArmPivot);
+
+    // Hip Pivot Legs (Blocky Roblox stride)
+    const leftLegPivot = new THREE.Group();
+    leftLegPivot.position.set(-0.3, 0.75, 0);
+    const leftLeg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.78, 0.54),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+    );
+    leftLeg.position.y = -0.39;
+    leftLegPivot.add(leftLeg);
+    rigPivot.add(leftLegPivot);
+
+    const rightLegPivot = new THREE.Group();
+    rightLegPivot.position.set(0.3, 0.75, 0);
+    const rightLeg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.78, 0.54),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+    );
+    rightLeg.position.y = -0.39;
+    rightLegPivot.add(rightLeg);
+    rigPivot.add(rightLegPivot);
+
+    // Floating Blocky Star-Gems along Sky-Bridges for lively world rewards
+    const starGems = [];
+    const gemGeo = new THREE.OctahedronGeometry(0.52, 0);
+    const gemMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xeab308,
+      emissiveIntensity: 0.65,
+      metalness: 0.3,
+      roughness: 0.2
+    });
+
+    ISLAND_DEFS.slice(1).forEach((target, idx) => {
+      [0.36, 0.68].forEach((tFrac, subIdx) => {
+        const gx = hubDef.x + (target.x - hubDef.x) * tFrac;
+        const gz = hubDef.z + (target.z - hubDef.z) * tFrac;
+        const gem = new THREE.Mesh(gemGeo, gemMat);
+        gem.position.set(gx, 1.35, gz);
+        archipelagoEnv.add(gem);
+        starGems.push({ mesh: gem, baseY: 1.35, phase: idx * 1.4 + subIdx * 2.1, active: true });
+      });
+    });
+
+    explorerGroup.position.set(0, 0, 2.5);
+    archipelagoEnv.add(explorerGroup);
+
+    // === MODE 1: 3D GATE RUNNER ENVIRONMENT ===
+    const runnerEnv = new THREE.Group();
+    runnerEnv.visible = false;
+    scene.add(runnerEnv);
+
+    const LANE_X = [-5.4, -1.8, 1.8, 5.4];
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(15.6, 240),
+      new THREE.MeshStandardMaterial({ color: 0x0b122b, roughness: 0.45, metalness: 0.65 })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.z = -90;
+    runnerEnv.add(roadMesh);
+
+    [-3.6, 0, 3.6].forEach(x => {
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.14, 240),
+        new THREE.MeshBasicMaterial({ color: 0x1d4ed8 })
+      );
+      strip.rotation.x = -Math.PI / 2;
+      strip.position.set(x, 0.02, -90);
+      runnerEnv.add(strip);
+    });
+
+    [-7.8, 7.8].forEach(x => {
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.65, 240),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 })
+      );
+      rail.position.set(x, 0.32, -90);
+      runnerEnv.add(rail);
+    });
+
+    const trackStrips = [];
+    for (let z = 12; z > -190; z -= 14) {
+      const bar = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.8, 0.22),
+        new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.4 })
+      );
+      bar.rotation.x = -Math.PI / 2;
+      bar.position.set(0, 0.03, z);
+      runnerEnv.add(bar);
+      trackStrips.push(bar);
+    }
+
+    // Player Hover-Craft
+    const racerGroup = new THREE.Group();
+    const nose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.9, 2.8, 6).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.25 })
+    );
+    nose.position.y = 0.85;
+    racerGroup.add(nose);
+
+    const wings = new THREE.Mesh(
+      new THREE.BoxGeometry(2.5, 0.15, 1.05),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.55 })
+    );
+    wings.position.set(0, 0.72, 0.35);
+    racerGroup.add(wings);
+
+    racerGroup.position.set(LANE_X[1], 0, 5.5);
+    runnerEnv.add(racerGroup);
+
+    // 4 Holographic Gate Portals
+    const gateWallGroup = new THREE.Group();
+    runnerEnv.add(gateWallGroup);
+    const gatePortals = [];
+
+    function makeOptionCanvasTexture(letter, text, isHighlighted = false, isEliminated = false) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      if (isEliminated) {
+        g.fillStyle = 'rgba(30, 41, 59, 0.45)';
+        g.fillRect(0, 0, 256, 256);
+        g.strokeStyle = '#475569';
+        g.lineWidth = 8;
+        g.strokeRect(6, 6, 244, 244);
+        g.fillStyle = '#94a3b8';
+        g.font = 'bold 28px sans-serif';
+        g.textAlign = 'center';
+        g.fillText('ELIMINATED', 128, 134);
+        const t = new THREE.CanvasTexture(c);
+        t.needsUpdate = true;
+        return t;
+      }
+
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, isHighlighted ? 'rgba(250, 204, 21, 0.94)' : 'rgba(14, 116, 144, 0.88)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+
+      g.strokeStyle = isHighlighted ? '#facc15' : '#38bdf8';
+      g.lineWidth = 12;
+      g.strokeRect(6, 6, 244, 244);
+
+      g.fillStyle = isHighlighted ? '#facc15' : '#38bdf8';
+      g.beginPath();
+      g.arc(128, 54, 30, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#040714';
+      g.font = 'bold 36px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(letter, 128, 56);
+
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 23px sans-serif';
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (g.measureText(test).width > 218 && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+
+      const startY = 148 - ((lines.length - 1) * 14);
+      lines.forEach((ln, idx) => g.fillText(ln, 128, startY + idx * 28));
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const portalBoxGeo = new THREE.BoxGeometry(3.15, 3.2, 0.35);
+    for (let i = 0; i < 4; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: makeOptionCanvasTexture(['A', 'B', 'C', 'D'][i], 'Option'),
+        transparent: true,
+        opacity: 0.96,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.3
+      });
+      const m = new THREE.Mesh(portalBoxGeo, mat);
+      m.position.set(LANE_X[i], 1.65, 0);
+      gateWallGroup.add(m);
+      gatePortals.push(m);
+    }
+
+    // === MODE 2 & 3: 3D ORBITAL KNOWLEDGE CORE & BOARD MONOLITH ARENA ===
+    const orbitalEnv = new THREE.Group();
+    orbitalEnv.visible = false;
+    scene.add(orbitalEnv);
+
+    // Central Examverse Knowledge Core
+    const coreMesh = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(2.1, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.65,
+        wireframe: false,
+        metalness: 0.5,
+        roughness: 0.2
+      })
+    );
+    coreMesh.position.set(0, 2.2, -4);
+    orbitalEnv.add(coreMesh);
+
+    const coreWire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(2.45, 1),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true, transparent: true, opacity: 0.45 })
+    );
+    coreWire.position.copy(coreMesh.position);
+    orbitalEnv.add(coreWire);
+
+    // 4 Floating 3D Answer Monoliths in Orbit / Semicircle
+    const monolithMeshes = [];
+    const monolithGeo = new THREE.BoxGeometry(3.4, 3.4, 0.5);
+    for (let i = 0; i < 4; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: makeOptionCanvasTexture(['A', 'B', 'C', 'D'][i], 'Option'),
+        emissive: 0x0f172a,
+        emissiveIntensity: 0.35
+      });
+      const mono = new THREE.Mesh(monolithGeo, mat);
+      orbitalEnv.add(mono);
+      monolithMeshes.push(mono);
+    }
+
+    // 3D Particle Burst System
+    const particles3D = [];
+    const pGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+
+    function triggerBurst3D(x, y, z, colorHex, count = 26) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(pGeo, mat);
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        particles3D.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 14,
+          vy: Math.random() * 10 + 2,
+          vz: (Math.random() - 0.5) * 14,
+          life: 0.95
+        });
+      }
+    }
+
+    /**
+     * EXAMVERSE World & Exam State (Declared early so helper & UI handlers can read/write safely)
+     */
+    let worldScreenState = 'WORLD'; // 'WORLD' | 'SANCTUARY' | 'EXAM' | 'REPORT'
+    let nearbyIslandId = 'Hub';
+    let selectedMode = 'runner'; // 'runner' | 'orbital' | 'board'
+    let selectedSource = 'ALL';  // 'ALL' | 'PYQ' | 'SQP'
+    let selectedSubject = 'Mathematics';
+    let selectedChapter = 'ALL';
+    let questionDuration = parseInt(localStorage.getItem('examverse_q_time') || '15', 10);
+    let bestScore = parseInt(localStorage.getItem('examverse_best_score') || '0', 10);
+
+    // Explorer Movement, Jump Physics & Orbit Camera State
+    const moveInput = { forward: false, backward: false, left: false, right: false };
+    let explorerYaw = 0;
+    let explorerVelY = 0;
+    let isGrounded = true;
+    let cheerTimer = 0;
+    let orbitYaw = 0;
+    let cameraDragX = 0;
+    let lastPointerX = 0;
+    let walkCycle = 0;
+
+    // Active Exam Session State
+    let activePool = [];
+    let qIndex = 0;
+    let selectedOption = 0;
+    let score = 0;
+    let boardMarks = 0;
+    let maxPossibleMarks = 0;
+    let hearts = 3;
+    let streak = 1;
+    let correctAnswers = 0;
+    let lifelineLeft = 1;
+    let eliminatedSet = new Set();
+    let isPlaying = false;
+    let isTransitioning = false;
+    let questionTimeLeft = questionDuration;
+    let gateZ = -95;
+    let nitroSpeed = 0;
+    let orbitAngleOffset = 0;
+    let cameraShake = 0;
+    let auditHistory = [];
+    let drawerTimer = null;
+
+    /**
+     * World Navigation & Island Sanctuary Handlers
+     */
+    function isPointWalkableOnArchipelago(x, z) {
+      for (const isl of ISLAND_DEFS) {
+        if (Math.hypot(x - isl.x, z - isl.z) <= isl.radius - 0.45) {
+          return true;
+        }
+      }
+      for (const br of bridgeWalkRanges) {
+        const vx = br.x2 - br.x1;
+        const vz = br.z2 - br.z1;
+        const lenSq = vx * vx + vz * vz;
+        const t = Math.max(0, Math.min(1, ((x - br.x1) * vx + (z - br.z1) * vz) / lenSq));
+        const projX = br.x1 + t * vx;
+        const projZ = br.z1 + t * vz;
+        if (Math.hypot(x - projX, z - projZ) <= br.halfWidth) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function warpExplorerTo(islandId) {
+      const target = ISLAND_DEFS.find(i => i.id === islandId) || ISLAND_DEFS[0];
+      explorerGroup.position.set(target.x, 0, target.z + (islandId === 'Hub' ? 2.2 : 1.5));
+      explorerVelY = 6.2;
+      isGrounded = false;
+      cheerTimer = 0.65;
+      SoundBox.shift();
+      updateProximityState();
+    }
+
+    function triggerExplorerJump() {
+      if (worldScreenState !== 'WORLD' || !isGrounded) return;
+      explorerVelY = 10.5;
+      isGrounded = false;
+      SoundBox.shift();
+      triggerBurst3D(explorerGroup.position.x, 0.2, explorerGroup.position.z, 0x38bdf8, 10);
+    }
+
+    function updateProximityState() {
+      const px = explorerGroup.position.x;
+      const pz = explorerGroup.position.z;
+      let closestIsland = ISLAND_DEFS[0];
+      let minDist = Infinity;
+
+      for (const isl of ISLAND_DEFS) {
+        const d = Math.hypot(px - isl.x, pz - isl.z);
+        if (d < minDist) {
+          minDist = d;
+          closestIsland = isl;
+        }
+      }
+
+      nearbyIslandId = closestIsland.id;
+      document.getElementById('hud-location').textContent = `ZONE: ${closestIsland.name.toUpperCase()}`;
+
+      const proxText = document.getElementById('prox-text');
+      const enterBtn = document.getElementById('btn-enter-sanctuary');
+
+      if (closestIsland.id === 'Hub') {
+        proxText.innerHTML = 'At <span>Central Sky-Hub</span> — Walk across bridges or warp to any Subject Island to enter its Sanctuary.';
+        enterBtn.textContent = 'EXPLORE ALL SUBJECTS';
+      } else {
+        proxText.innerHTML = `Near <span>${closestIsland.icon} ${closestIsland.name}</span> — Press <span>[E / ENTER]</span> to open Chapters, PYQs & Sample Papers!`;
+        enterBtn.textContent = `ENTER ${closestIsland.id.toUpperCase()} SANCTUARY`;
+      }
+
+      ISLAND_DEFS.forEach(isl => {
+        const pill = document.getElementById(`travel-${isl.id}`);
+        if (pill) pill.classList.toggle('near', isl.id === closestIsland.id);
+      });
+    }
+
+    function openNearbySanctuary() {
+      if (worldScreenState !== 'WORLD') return;
+      const targetSubj = nearbyIslandId === 'Hub' ? 'Mathematics' : nearbyIslandId;
+      openSanctuaryForSubject(targetSubj);
+    }
+
+    function openSanctuaryForSubject(subject) {
+      selectedSubject = subject;
+      selectedChapter = 'ALL';
+      worldScreenState = 'SANCTUARY';
+
+      const isl = ISLAND_DEFS.find(i => i.id === subject) || ISLAND_DEFS[1];
+      document.getElementById('sanctuary-title').textContent = `${isl.icon} ${isl.name.toUpperCase()} SANCTUARY`;
+      document.getElementById('sanctuary-subtitle').textContent =
+        `Explore chapters, filter CBSE Board PYQs or Sample Papers (SQPs), set your timer, and launch a 3D challenge.`;
+
+      // Populate Chapter Chips for this Subject
+      const chapters = [...new Set(EXAMVERSE_BANK.filter(q => q.subject === subject).map(q => q.chapter))];
+      const grid = document.getElementById('sanctuary-chapter-grid');
+      grid.innerHTML = '';
+
+      const allChip = document.createElement('button');
+      allChip.type = 'button';
+      allChip.className = 'chapter-chip active';
+      allChip.textContent = 'All Chapters (Mixed)';
+      allChip.onclick = () => selectChapterFilter('ALL', allChip);
+      grid.appendChild(allChip);
+
+      chapters.forEach(ch => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chapter-chip';
+        chip.textContent = ch;
+        chip.onclick = () => selectChapterFilter(ch, chip);
+        grid.appendChild(chip);
+      });
+
+      refreshSanctuaryPoolCount();
+      document.getElementById('sanctuary-modal').classList.remove('hidden');
+    }
+
+    function selectChapterFilter(chapter, btnEl) {
+      selectedChapter = chapter;
+      document.querySelectorAll('#sanctuary-chapter-grid .chapter-chip').forEach(c => c.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.getElementById('sanctuary-chapter-hint').textContent =
+        chapter === 'ALL' ? 'All Chapters Selected' : `Chapter: ${chapter}`;
+      refreshSanctuaryPoolCount();
+    }
+
+    function closeSanctuaryModal() {
+      document.getElementById('sanctuary-modal').classList.add('hidden');
+      if (worldScreenState === 'SANCTUARY') {
+        worldScreenState = 'WORLD';
+      }
+    }
+
+    function selectExamMode(mode) {
+      selectedMode = mode;
+      ['runner', 'orbital', 'board'].forEach(m => {
+        document.getElementById(`mode-tile-${m}`).classList.toggle('active', m === mode);
+      });
+    }
+
+    function selectSourceFilter(src) {
+      selectedSource = src;
+      ['all', 'pyq', 'sqp'].forEach(s => {
+        document.getElementById(`src-${s}`).classList.toggle('active', s.toUpperCase() === src);
+      });
+      refreshSanctuaryPoolCount();
+    }
+
+    function updateQuestionTime(val) {
+      const clamped = Math.min(90, Math.max(5, parseInt(val, 10) || 15));
+      questionDuration = clamped;
+      localStorage.setItem('examverse_q_time', String(clamped));
+      document.getElementById('timer-readout').textContent = `${clamped}s / Question`;
+      document.getElementById('hub-time-slider').value = Math.min(60, clamped);
+      document.getElementById('hub-time-input').value = clamped;
+    }
+
+    function getFilteredQuestions() {
+      const exact = EXAMVERSE_BANK.filter(item => {
+        const matchSubj = (item.subject === selectedSubject);
+        const matchChap = (selectedChapter === 'ALL' || item.chapter === selectedChapter);
+        const matchSrc = (selectedSource === 'ALL' || item.sourceType === selectedSource);
+        return matchSubj && matchChap && matchSrc;
+      });
+      if (exact.length > 0) return exact;
+
+      // Fallback to subject + source if a specific chapter has 0 matches for that paper filter
+      return EXAMVERSE_BANK.filter(item =>
+        item.subject === selectedSubject && (selectedSource === 'ALL' || item.sourceType === selectedSource)
+      );
+    }
+
+    function refreshSanctuaryPoolCount() {
+      const pool = getFilteredQuestions();
+      document.getElementById('sanctuary-pool-count').textContent =
+        `${pool.length} ${selectedSource === 'ALL' ? 'PYQ + SQP' : selectedSource} Questions Ready`;
+    }
+
+    /**
+     * Launch Selected 3D Exam Arena from Island Sanctuary
+     */
+    function launchSanctuaryExam() {
+      const pool = getFilteredQuestions();
+      activePool = pool.sort(() => Math.random() - 0.5).slice(0, 10);
+
+      qIndex = 0;
+      selectedOption = 0;
+      score = 0;
+      boardMarks = 0;
+      maxPossibleMarks = activePool.reduce((acc, q) => acc + q.marks, 0);
+      hearts = selectedMode === 'board' ? 99 : 3;
+      streak = 1;
+      correctAnswers = 0;
+      lifelineLeft = 1;
+      auditHistory = [];
+      isTransitioning = false;
+
+      // Switch 3D scene from Archipelago to 3D Challenge Arena
+      archipelagoEnv.visible = false;
+      runnerEnv.visible = (selectedMode === 'runner');
+      orbitalEnv.visible = (selectedMode !== 'runner');
+
+      const modeLabels = {
+        runner: '3D GATE RUNNER',
+        orbital: '3D ORBITAL DEFENSE',
+        board: 'CBSE BOARD SIMULATOR'
+      };
+      document.getElementById('hud-mode').textContent = modeLabels[selectedMode];
+
+      const confirmBtn = document.getElementById('btn-confirm-action');
+      if (selectedMode === 'runner') {
+        confirmBtn.textContent = '⚡ NITRO DASH [SPACE]';
+      } else if (selectedMode === 'orbital') {
+        confirmBtn.textContent = '🔥 BLAST MONOLITH [SPACE]';
+      } else {
+        confirmBtn.textContent = '✅ SUBMIT ANSWER [SPACE]';
+      }
+
+      document.getElementById('sanctuary-modal').classList.add('hidden');
+      document.getElementById('report-modal').classList.add('hidden');
+      document.getElementById('top-hud').classList.add('hidden');
+      document.getElementById('world-prompt-bar').classList.add('hidden');
+      document.getElementById('touch-dpad').classList.add('hidden');
+
+      document.getElementById('exam-hud').classList.remove('hidden');
+      document.getElementById('option-deck').classList.remove('hidden');
+      document.getElementById('bottom-bar').classList.remove('hidden');
+      hideSchemeDrawer();
+
+      worldScreenState = 'EXAM';
+      isPlaying = true;
+      loadCurrentQuestion();
+      updateHudDisplay();
+    }
+
+    function loadCurrentQuestion() {
+      if (qIndex >= activePool.length) {
+        finishExam(true);
+        return;
+      }
+
+      isTransitioning = false;
+      eliminatedSet.clear();
+      selectedOption = 0;
+      questionTimeLeft = questionDuration;
+      gateZ = -95;
+      nitroSpeed = 0;
+
+      const qObj = activePool[qIndex];
+      document.getElementById('q-subject-chapter').textContent = `${qObj.subject} • ${qObj.chapter}`;
+
+      const badge = document.getElementById('q-source-badge');
+      badge.textContent = qObj.sourceLabel;
+      badge.className = `source-badge ${qObj.sourceType === 'SQP' ? 'source-sqp' : 'source-pyq'}`;
+
+      document.getElementById('q-marks-badge').textContent =
+        selectedMode === 'board' ? `+${qObj.marks} / −0.25 MARK` : `+${qObj.marks} BOARD MARK`;
+
+      document.getElementById('q-body').textContent = qObj.q;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      for (let i = 0; i < 4; i++) {
+        const card = document.getElementById(`opt-card-${i}`);
+        card.classList.remove('eliminated', 'reveal-correct', 'reveal-wrong', 'selected');
+        document.getElementById(`opt-text-${i}`).textContent = qObj.options[i];
+
+        const tex = makeOptionCanvasTexture(letters[i], qObj.options[i], i === selectedOption, false);
+        gatePortals[i].visible = true;
+        gatePortals[i].material.map = tex;
+        gatePortals[i].material.needsUpdate = true;
+
+        monolithMeshes[i].visible = true;
+        monolithMeshes[i].material.map = tex;
+        monolithMeshes[i].material.needsUpdate = true;
+      }
+
+      syncOptionHighlight();
+      updateHudDisplay();
+    }
+
+    function handleOptionAction(idx) {
+      if (!isPlaying || isTransitioning || eliminatedSet.has(idx)) return;
+      selectedOption = idx;
+      SoundBox.shift();
+      syncOptionHighlight();
+
+      // In Orbital or Board Simulator mode, clicking an option card directly submits it!
+      if (selectedMode === 'orbital' || selectedMode === 'board') {
+        submitOption(idx, false);
+      }
+    }
+
+    function shiftSelection(delta) {
+      if (!isPlaying || isTransitioning) return;
+      let next = selectedOption + delta;
+      while (next >= 0 && next <= 3 && eliminatedSet.has(next)) {
+        next += delta;
+      }
+      if (next >= 0 && next <= 3) {
+        selectedOption = next;
+        SoundBox.shift();
+        syncOptionHighlight();
+      }
+    }
+
+    function syncOptionHighlight() {
+      const qObj = activePool[qIndex];
+      if (!qObj) return;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      for (let i = 0; i < 4; i++) {
+        const card = document.getElementById(`opt-card-${i}`);
+        card.classList.toggle('selected', i === selectedOption);
+
+        if (!eliminatedSet.has(i)) {
+          const tex = makeOptionCanvasTexture(letters[i], qObj.options[i], i === selectedOption, false);
+          gatePortals[i].material.map = tex;
+          gatePortals[i].material.needsUpdate = true;
+          monolithMeshes[i].material.map = tex;
+          monolithMeshes[i].material.needsUpdate = true;
+        }
+      }
+    }
+
+    function confirmCurrentSelection() {
+      if (!isPlaying || isTransitioning) return;
+      if (selectedMode === 'runner') {
+        if (nitroSpeed <= 0 && gateZ < -12) {
+          nitroSpeed = 58;
+          SoundBox.laser();
+          triggerBurst3D(racerGroup.position.x, 0.8, racerGroup.position.z + 1.5, 0x38bdf8, 14);
+        }
+      } else {
+        submitOption(selectedOption, false);
+      }
+    }
+
+    function useFiftyFifty() {
+      if (!isPlaying || isTransitioning || lifelineLeft <= 0) return;
+      const qObj = activePool[qIndex];
+      const wrongIndices = [0, 1, 2, 3].filter(i => i !== qObj.answer && !eliminatedSet.has(i));
+      if (wrongIndices.length === 0) return;
+
+      lifelineLeft--;
+      SoundBox.lifeline();
+      cameraShake = 0.35;
+
+      wrongIndices.sort(() => Math.random() - 0.5).slice(0, 2).forEach(idx => {
+        eliminatedSet.add(idx);
+        document.getElementById(`opt-card-${idx}`).classList.add('eliminated');
+
+        if (selectedMode === 'runner') {
+          gatePortals[idx].visible = false;
+          triggerBurst3D(LANE_X[idx], 1.6, gateZ, 0xfacc15, 22);
+        } else {
+          monolithMeshes[idx].visible = false;
+          triggerBurst3D(monolithMeshes[idx].position.x, monolithMeshes[idx].position.y, monolithMeshes[idx].position.z, 0xfacc15, 22);
+        }
+      });
+
+      if (eliminatedSet.has(selectedOption)) {
+        const safe = [0, 1, 2, 3].find(i => !eliminatedSet.has(i));
+        if (safe !== undefined) {
+          selectedOption = safe;
+          syncOptionHighlight();
+        }
+      }
+      updateHudDisplay();
+    }
+
+    function submitOption(chosenIdx, timedOut = false) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+
+      const qObj = activePool[qIndex];
+      const isCorrect = !timedOut && (chosenIdx === qObj.answer);
+
+      // Highlight Option Cards
+      document.getElementById(`opt-card-${qObj.answer}`).classList.add('reveal-correct');
+      if (!isCorrect && chosenIdx >= 0 && chosenIdx <= 3) {
+        document.getElementById(`opt-card-${chosenIdx}`).classList.add('reveal-wrong');
+      }
+
+      if (isCorrect) {
+        SoundBox.correct();
+        correctAnswers++;
+        boardMarks += qObj.marks;
+        const speedBonus = Math.round(questionTimeLeft * 8);
+        const pts = (150 * streak) + speedBonus + (nitroSpeed > 0 ? 75 : 0);
+        score += pts;
+        streak = Math.min(5, streak + 1);
+
+        if (streak === 4 && lifelineLeft < 2) lifelineLeft++;
+
+        const burstPos = selectedMode === 'runner'
+          ? { x: LANE_X[chosenIdx], y: 1.6, z: racerGroup.position.z }
+          : monolithMeshes[chosenIdx].position;
+        triggerBurst3D(burstPos.x, burstPos.y, burstPos.z, 0x22c55e, 34);
+
+        showSchemeDrawer(
+          true,
+          `✅ [${qObj.sourceLabel}] CORRECT! (+${qObj.marks} Board Mark)`,
+          `+${pts} PTS`,
+          qObj.explanation,
+          qObj.markingScheme
+        );
+      } else {
+        SoundBox.wrong();
+        cameraShake = 0.55;
+        streak = 1;
+        if (selectedMode === 'board') {
+          boardMarks = Math.max(0, Number((boardMarks - 0.25).toFixed(2)));
+        } else {
+          hearts--;
+        }
+
+        const targetPos = (chosenIdx >= 0 && chosenIdx <= 3)
+          ? (selectedMode === 'runner' ? { x: LANE_X[chosenIdx], y: 1.6, z: racerGroup.position.z } : monolithMeshes[chosenIdx].position)
+          : { x: 0, y: 2, z: 0 };
+        triggerBurst3D(targetPos.x, targetPos.y, targetPos.z, 0xef4444, 32);
+
+        const prefix = timedOut ? '⏰ TIME EXPIRED!' : '❌ INCORRECT!';
+        showSchemeDrawer(
+          false,
+          `${prefix} [${qObj.sourceLabel}] Correct: Option ${['A', 'B', 'C', 'D'][qObj.answer]} (${qObj.options[qObj.answer]})`,
+          selectedMode === 'board' ? '−0.25 MARK' : '−1 SHIELD',
+          qObj.explanation,
+          qObj.markingScheme
+        );
+      }
+
+      auditHistory.push({
+        sourceLabel: qObj.sourceLabel,
+        subject: qObj.subject,
+        chapter: qObj.chapter,
+        q: qObj.q,
+        userAns: timedOut ? 'Time Expired' : qObj.options[chosenIdx],
+        correctAns: qObj.options[qObj.answer],
+        markingScheme: qObj.markingScheme,
+        ok: isCorrect
+      });
+
+      updateHudDisplay();
+
+      const delayMs = selectedMode === 'board' ? 2600 : 1850;
+      setTimeout(() => {
+        if (!isPlaying) return;
+        if (hearts <= 0) {
+          finishExam(false);
+        } else {
+          qIndex++;
+          loadCurrentQuestion();
+        }
+      }, delayMs);
+    }
+
+    function finishExam(completed) {
+      isPlaying = false;
+      isTransitioning = false;
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('examverse_best_score', String(bestScore));
+      }
+
+      document.getElementById('exam-hud').classList.add('hidden');
+      document.getElementById('option-deck').classList.add('hidden');
+      document.getElementById('bottom-bar').classList.add('hidden');
+      hideSchemeDrawer();
+      worldScreenState = 'REPORT';
+      document.getElementById('report-modal').classList.remove('hidden');
+
+      if (completed) {
+        SoundBox.fanfare();
+        document.getElementById('report-title').textContent = 'EXAMVERSE BOARD AUDIT COMPLETE!';
+        document.getElementById('report-subtitle').textContent =
+          `You completed ${activePool.length} CBSE Class 10 ${selectedSubject} questions (${selectedSource} Papers).`;
+      } else {
+        document.getElementById('report-title').textContent = 'SHIELD DEPLETED — BOARD AUDIT';
+        document.getElementById('report-subtitle').textContent =
+          'Review the official CBSE Marking Scheme below and return to the Archipelago!';
+      }
+
+      const accuracy = activePool.length > 0 ? Math.round((correctAnswers / activePool.length) * 100) : 0;
+      document.getElementById('rep-score').textContent = score;
+      document.getElementById('rep-marks').textContent = `${boardMarks} / ${maxPossibleMarks}`;
+      document.getElementById('rep-acc').textContent = `${accuracy}%`;
+      document.getElementById('rep-best').textContent = bestScore;
+
+      const list = document.getElementById('audit-list');
+      list.innerHTML = '';
+      auditHistory.forEach(item => {
+        const div = document.createElement('div');
+        div.className = `audit-item ${item.ok ? '' : 'wrong'}`;
+        div.innerHTML = `
+          <div class="audit-top">
+            <span>${item.ok ? '✅ CORRECT' : '❌ MISSED'} • ${item.subject.toUpperCase()} (${item.chapter})</span>
+            <span>${item.sourceLabel}</span>
+          </div>
+          <div style="color:#ffffff;font-weight:600;margin-bottom:3px;">${item.q}</div>
+          <div style="color:#cbd5e1;margin-bottom:3px;">
+            Your Pick: <strong style="color:${item.ok ? '#22c55e' : '#ef4444'};">${item.userAns}</strong> |
+            CBSE Key: <strong style="color:#38bdf8;">${item.correctAns}</strong>
+          </div>
+          <div style="color:#93c5fd;font-size:0.78rem;"><strong>Marking Scheme:</strong> ${item.markingScheme}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function exitExamToWorld() {
+      isPlaying = false;
+      isTransitioning = false;
+      hideSchemeDrawer();
+
+      document.getElementById('exam-hud').classList.add('hidden');
+      document.getElementById('option-deck').classList.add('hidden');
+      document.getElementById('bottom-bar').classList.add('hidden');
+      document.getElementById('report-modal').classList.add('hidden');
+      document.getElementById('sanctuary-modal').classList.add('hidden');
+
+      runnerEnv.visible = false;
+      orbitalEnv.visible = false;
+      archipelagoEnv.visible = true;
+
+      document.getElementById('top-hud').classList.remove('hidden');
+      document.getElementById('world-prompt-bar').classList.remove('hidden');
+      document.getElementById('touch-dpad').classList.remove('hidden');
+      document.getElementById('hud-best-top').textContent = `🏆 BEST: ${bestScore}`;
+
+      worldScreenState = 'WORLD';
+      updateProximityState();
+    }
+
+    function updateHudDisplay() {
+      const heartsEl = document.getElementById('hud-hearts');
+      if (selectedMode === 'board') {
+        heartsEl.textContent = `MARKS: ${boardMarks}/${maxPossibleMarks}`;
+        heartsEl.style.color = '#22c55e';
+      } else {
+        heartsEl.style.color = '#ef4444';
+        heartsEl.textContent = '♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, 3 - hearts));
+      }
+
+      document.getElementById('hud-score').textContent = `SCORE: ${score}`;
+      document.getElementById('hud-streak').textContent = `STREAK x${streak}`;
+      document.getElementById('hud-progress').textContent = `Q ${Math.min(qIndex + 1, activePool.length)}/${activePool.length}`;
+
+      const btn5050 = document.getElementById('btn-5050');
+      btn5050.textContent = `📡 50-50 (${lifelineLeft})`;
+      btn5050.disabled = lifelineLeft <= 0 || isTransitioning;
+    }
+
+    function showSchemeDrawer(isOk, title, ptsText, exp, scheme) {
+      const drawer = document.getElementById('scheme-drawer');
+      drawer.classList.toggle('wrong', !isOk);
+      document.getElementById('scheme-title').textContent = title;
+      document.getElementById('scheme-points').textContent = ptsText;
+      document.getElementById('scheme-explanation').textContent = exp;
+      document.getElementById('scheme-steps').textContent = `CBSE Marking Scheme: ${scheme}`;
+      drawer.classList.add('visible');
+
+      if (drawerTimer) clearTimeout(drawerTimer);
+      drawerTimer = setTimeout(() => drawer.classList.remove('visible'), 3400);
+    }
+
+    function hideSchemeDrawer() {
+      document.getElementById('scheme-drawer').classList.remove('visible');
+    }
+
+    function toggleSound() {
+      const muted = SoundBox.toggle();
+      document.getElementById('btn-sound').textContent = muted ? '🔇 MUTED' : '🔊 SFX';
+      document.getElementById('btn-sound-world').textContent = muted ? '🔇 MUTED' : '🔊 SFX';
+    }
+
+    /**
+     * 3D Animation & Simulation Loop (Archipelago Exploration + 3D Exam Modes)
+     */
+    let lastTimestamp = performance.now();
+
+    function animateUniverse(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      starField.rotation.z += dt * 0.012;
+
+      // Camera Shake Decay
+      if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 1.9);
+      const sx = (Math.random() - 0.5) * cameraShake;
+      const sy = (Math.random() - 0.5) * cameraShake;
+
+      if (worldScreenState === 'WORLD' || worldScreenState === 'SANCTUARY') {
+        // Gentle Bobbing on Floating Islands & Spinning Portals + Collectible Star-Gems
+        islandMeshes.forEach(item => {
+          item.group.position.y = Math.sin(now * 0.0018 + item.phase) * 0.35;
+        });
+        portalBeacons.forEach(b => {
+          if (b.id === 'Hub') {
+            b.mesh.rotation.y += dt * 1.6;
+          } else {
+            b.mesh.rotation.z += dt * 1.1;
+          }
+        });
+        starGems.forEach(g => {
+          if (!g.active) return;
+          g.mesh.rotation.y += dt * 2.4;
+          g.mesh.position.y = g.baseY + Math.sin(now * 0.004 + g.phase) * 0.25;
+          if (Math.hypot(explorerGroup.position.x - g.mesh.position.x, explorerGroup.position.z - g.mesh.position.z) < 1.85) {
+            g.active = false;
+            g.mesh.visible = false;
+            cheerTimer = 0.7;
+            SoundBox.correct();
+            triggerBurst3D(g.mesh.position.x, g.mesh.position.y, g.mesh.position.z, 0xfacc15, 18);
+          }
+        });
+
+        // Explorer Character Movement, Jump Gravity & Expressive Limb Animations across Archipelago
+        if (worldScreenState === 'WORLD') {
+          let moveX = 0;
+          let moveZ = 0;
+          if (moveInput.forward) moveZ -= 1;
+          if (moveInput.backward) moveZ += 1;
+          if (moveInput.left) moveX -= 1;
+          if (moveInput.right) moveX += 1;
+
+          const mag = Math.hypot(moveX, moveZ);
+          if (mag > 0) {
+            moveX /= mag;
+            moveZ /= mag;
+
+            // Rotate movement vector by camera orbitYaw
+            const cosY = Math.cos(orbitYaw);
+            const sinY = Math.sin(orbitYaw);
+            const worldVx = moveX * cosY + moveZ * sinY;
+            const worldVz = -moveX * sinY + moveZ * cosY;
+
+            const speed = 12.2;
+            const nextX = explorerGroup.position.x + worldVx * speed * dt;
+            const nextZ = explorerGroup.position.z + worldVz * speed * dt;
+
+            if (isPointWalkableOnArchipelago(nextX, nextZ)) {
+              explorerGroup.position.x = nextX;
+              explorerGroup.position.z = nextZ;
+            } else if (isPointWalkableOnArchipelago(nextX, explorerGroup.position.z)) {
+              explorerGroup.position.x = nextX;
+            } else if (isPointWalkableOnArchipelago(explorerGroup.position.x, nextZ)) {
+              explorerGroup.position.z = nextZ;
+            }
+
+            explorerYaw = Math.atan2(worldVx, worldVz);
+            explorerGroup.rotation.y = explorerYaw;
+
+            // Energetic Roblox stride cycle
+            walkCycle += dt * 15;
+            const swing = Math.sin(walkCycle) * 0.85;
+            leftLegPivot.rotation.x = swing;
+            rightLegPivot.rotation.x = -swing;
+            leftArmPivot.rotation.x = -swing * 0.9;
+            rightArmPivot.rotation.x = swing * 0.9;
+            headPivot.rotation.z = Math.cos(walkCycle) * 0.08;
+            updateProximityState();
+          } else {
+            // Smooth idle breathing & subtle limb settle
+            leftLegPivot.rotation.x *= 0.78;
+            rightLegPivot.rotation.x *= 0.78;
+            leftArmPivot.rotation.x = Math.sin(now * 0.003) * 0.08;
+            rightArmPivot.rotation.x = -Math.sin(now * 0.003) * 0.08;
+            headPivot.rotation.z *= 0.8;
+          }
+
+          // Jump & Gravity Physics
+          if (!isGrounded || explorerVelY !== 0) {
+            explorerVelY -= 26 * dt;
+            explorerGroup.position.y += explorerVelY * dt;
+            leftArmPivot.rotation.x = -2.35;
+            rightArmPivot.rotation.x = -2.35;
+            leftLegPivot.rotation.x = 0.45;
+            rightLegPivot.rotation.x = -0.35;
+            if (explorerGroup.position.y <= 0) {
+              explorerGroup.position.y = 0;
+              explorerVelY = 0;
+              isGrounded = true;
+            }
+          }
+
+          // Celebration Wave Pose on Gem Collect / Warp
+          if (cheerTimer > 0) {
+            cheerTimer = Math.max(0, cheerTimer - dt);
+            rightArmPivot.rotation.x = -2.75 + Math.sin(now * 0.022) * 0.35;
+            leftArmPivot.rotation.x = -2.45 - Math.sin(now * 0.022) * 0.35;
+          }
+        }
+
+        // Third-Person Chase Camera orbiting the Explorer
+        const camDist = 16.5;
+        const camHeight = 11.5;
+        const desiredCamX = explorerGroup.position.x + Math.sin(orbitYaw) * camDist + sx;
+        const desiredCamY = explorerGroup.position.y + camHeight + sy;
+        const desiredCamZ = explorerGroup.position.z + Math.cos(orbitYaw) * camDist;
+
+        camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 7);
+        camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 7);
+        camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 7);
+        camera.lookAt(explorerGroup.position.x, explorerGroup.position.y + 1.5, explorerGroup.position.z);
+
+      } else if (selectedMode === 'runner') {
+        const travelDist = (racerGroup.position.z - 0.6) - (-95);
+        const baseSpeed = travelDist / Math.max(4, questionDuration);
+        const speed = isPlaying && !isTransitioning ? (baseSpeed + nitroSpeed) : 14;
+
+        trackStrips.forEach(bar => {
+          bar.position.z += speed * dt;
+          if (bar.position.z > 16) bar.position.z -= 196;
+        });
+
+        const targetX = LANE_X[selectedOption];
+        const dx = targetX - racerGroup.position.x;
+        racerGroup.position.x += dx * Math.min(1, dt * 14);
+        racerGroup.rotation.z = -dx * 0.22;
+        racerGroup.position.y = Math.sin(now * 0.006) * 0.12;
+
+        camera.position.x += ((racerGroup.position.x * 0.42 + cameraDragX) - camera.position.x) * Math.min(1, dt * 6) + sx;
+        camera.position.y = 6.2 + sy;
+        camera.position.z = 13.5;
+        camera.lookAt(racerGroup.position.x * 0.25, 1.5, -18);
+
+        if (isPlaying && !isTransitioning) {
+          gateZ += speed * dt;
+          gateWallGroup.position.z = gateZ;
+
+          const remDist = Math.max(0, (racerGroup.position.z - 0.6) - gateZ);
+          questionTimeLeft = Math.max(0, remDist / Math.max(1, speed));
+          document.getElementById('hud-timer').textContent = `⏱️ ${questionTimeLeft.toFixed(1)}s`;
+
+          if (gateZ >= racerGroup.position.z - 0.6) {
+            submitOption(selectedOption, false);
+          }
+        }
+      } else {
+        coreMesh.rotation.y += dt * 0.9;
+        coreMesh.rotation.x += dt * 0.45;
+        coreWire.rotation.y -= dt * 0.6;
+
+        if (isPlaying && !isTransitioning) {
+          questionTimeLeft = Math.max(0, questionTimeLeft - dt);
+          document.getElementById('hud-timer').textContent = `⏱️ ${questionTimeLeft.toFixed(1)}s`;
+          if (questionTimeLeft <= 0) {
+            submitOption(-1, true);
+          }
+        }
+
+        if (selectedMode === 'orbital') {
+          orbitAngleOffset += dt * 0.55;
+          for (let i = 0; i < 4; i++) {
+            const angle = orbitAngleOffset + (i * Math.PI) / 2;
+            monolithMeshes[i].position.set(
+              coreMesh.position.x + Math.cos(angle) * 7.2,
+              2.2 + Math.sin(now * 0.002 + i) * 0.4,
+              coreMesh.position.z + Math.sin(angle) * 4.5
+            );
+            monolithMeshes[i].lookAt(camera.position);
+          }
+        } else {
+          for (let i = 0; i < 4; i++) {
+            monolithMeshes[i].position.set(
+              LANE_X[i] * 1.15,
+              2.2 + Math.sin(now * 0.002 + i) * 0.25,
+              -3.5
+            );
+            monolithMeshes[i].rotation.y = Math.sin(now * 0.0012 + i) * 0.08;
+          }
+        }
+
+        camera.position.x += (cameraDragX - camera.position.x) * Math.min(1, dt * 6) + sx;
+        camera.position.y = 5.4 + sy;
+        camera.position.z = 11.5;
+        camera.lookAt(0, 2.1, -4);
+      }
+
+      for (let i = particles3D.length - 1; i >= 0; i--) {
+        const p = particles3D[i];
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.vy -= 18 * dt;
+        p.life -= dt * 1.25;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles3D.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animateUniverse);
+    }
+
+    /**
+     * Keyboard, Touch D-Pad & 3D Camera Orbit Listeners
+     */
+    window.addEventListener('keydown', (e) => {
+      if (worldScreenState === 'SANCTUARY' && e.code === 'Escape') {
+        closeSanctuaryModal();
+        return;
+      }
+
+      if (worldScreenState === 'WORLD') {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') moveInput.forward = true;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') moveInput.backward = true;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveInput.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') moveInput.right = true;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          triggerExplorerJump();
+        }
+        if (e.code === 'KeyE' || e.code === 'Enter') openNearbySanctuary();
+        return;
+      }
+
+      if (!isPlaying) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') shiftSelection(-1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') shiftSelection(1);
+      if (e.code === 'Digit1') handleOptionAction(0);
+      if (e.code === 'Digit2') handleOptionAction(1);
+      if (e.code === 'Digit3') handleOptionAction(2);
+      if (e.code === 'Digit4') handleOptionAction(3);
+      if (e.code === 'Space') {
+        e.preventDefault();
+        confirmCurrentSelection();
+      }
+      if (e.code === 'KeyE') useFiftyFifty();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') moveInput.forward = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') moveInput.backward = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveInput.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') moveInput.right = false;
+    });
+
+    function bindHoldButton(id, keyName) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); moveInput[keyName] = true; });
+      btn.addEventListener('pointerup', () => { moveInput[keyName] = false; });
+      btn.addEventListener('pointerleave', () => { moveInput[keyName] = false; });
+      btn.addEventListener('pointercancel', () => { moveInput[keyName] = false; });
+    }
+    bindHoldButton('dpad-up', 'forward');
+    bindHoldButton('dpad-down', 'backward');
+    bindHoldButton('dpad-left', 'left');
+    bindHoldButton('dpad-right', 'right');
+
+    let draggingCamera = false;
+
+    canvasEl.addEventListener('pointerdown', (e) => {
+      draggingCamera = true;
+      lastPointerX = e.clientX;
+    });
+
+    canvasEl.addEventListener('pointermove', (e) => {
+      if (!draggingCamera) return;
+      const dx = e.clientX - lastPointerX;
+      lastPointerX = e.clientX;
+      if (worldScreenState === 'WORLD') {
+        orbitYaw -= dx * 0.008;
+      } else {
+        const norm = (e.clientX / window.innerWidth - 0.5) * 2;
+        cameraDragX = norm * 2.1;
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      draggingCamera = false;
+      cameraDragX = 0;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Boot Sequence on Window Load
+    window.onload = function () {
+      archipelagoEnv.visible = true;
+      runnerEnv.visible = false;
+      orbitalEnv.visible = false;
+      updateQuestionTime(questionDuration);
+      document.getElementById('hud-best-top').textContent = `🏆 BEST: ${bestScore}`;
+      updateProximityState();
+      lastTimestamp = performance.now();
+      requestAnimationFrame(animateUniverse);
+    };
+  </script>
+</body>
+</html>
